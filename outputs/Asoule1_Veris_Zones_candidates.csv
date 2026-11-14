@@ -1,0 +1,4 @@
+solution_id,algorithm,k,random_state,selected,asc,ch_score
+kmeans:k=2:random_state=42,kmeans,2,42,False,0.2387799802590383,574.2270357094994
+kmeans:k=3:random_state=42,kmeans,3,42,False,0.26556425706497294,664.391587447516
+kmeans:k=4:random_state=42,kmeans,4,42,True,0.27904565646832036,702.2918835410793

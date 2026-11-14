@@ -1,0 +1,2 @@
+algorithm,k,random_state,selection_metric,selection_outcome,asc,ch_score
+kmeans,4,42,silhouette,,0.27904565646832036,702.2918835410793

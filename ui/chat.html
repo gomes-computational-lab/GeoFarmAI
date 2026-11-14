@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GeoFarmAI Workspace</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body class="chat-body">
+    <header class="chat-header wrap">
+      <a class="brand" href="index.html">
+        <span class="mark">G</span>
+        <span>GeoFarm<span class="accent">AI</span></span>
+      </a>
+      <button class="btn small ghost" type="button" onclick="location.href='index.html'">Back home</button>
+    </header>
+
+    <main class="chat-shell wrap">
+      <aside class="chat-sidebar">
+        <div class="sidebar-item active">New analysis</div>
+        <div class="sidebar-item">Field notes</div>
+        <div class="sidebar-item">CSV upload</div>
+      </aside>
+
+      <section class="chat-panel">
+        <div class="messages" id="messages">
+          <div class="message bot">
+            <div class="bubble">
+              Upload a CSV file or describe your field data. I will turn it into a clean summary with likely variables, data shape, and a recommended next step.
+            </div>
+          </div>
+        </div>
+
+        <form id="chat-form" class="composer-wrap">
+          <label class="upload-btn" for="file-input">Upload CSV</label>
+          <input id="file-input" type="file" accept=".csv,text/csv" hidden>
+
+          <div class="composer">
+            <textarea id="user-input" rows="1" placeholder="Paste text, notes, or field data here..."></textarea>
+            <button type="submit" class="btn primary">Run</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="output-panel">
+        <h2>Output</h2>
+        <div id="output-box" class="output-box empty">
+          No output yet. Add a CSV or paste field observations to begin.
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>
