@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GeoFarmAI Workspace</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <script src="js/PapaParse-5.0.2/papaparse.min.js" defer></script>
+    <script src="js/script.js" defer></script>
+  </head>
+  <body class="chat-body">
+    <header class="chat-header wrap">
+      <a class="brand" href="index.html">
+        <span class="mark">G</span>
+        <span>GeoFarm<span class="accent">AI</span></span>
+      </a>
+      <button
+        class="btn small ghost"
+        type="button"
+        onclick="location.href = 'index.html'"
+      >
+        Back home
+      </button>
+    </header>
+
+    <main class="chat-shell wrap">
+      <aside class="chat-sidebar">
+        <button class="sidebar-item" type="button" onclick= "location.href = 'index.html'">Home</button>
+        
+        <div class="sidebar-item active">New analysis</div>
+        <button class="sidebar-item" type="button" onclick= "location.href = 'output.html'">Outputs</button>
+        <button class="sidebar-item" onclick="location.href = 'help.html'">
+          Model Information
+        </button>
+        <!-- need to work on making this look nicer and go somewhere, 
+        will probably make this page largely using ai as it will be more static-->
+      </aside>
+
+      <section class="chat-panel">
+        <!-- <div class="messages" id="messages">
+          <div class="message bot">
+            <div class="bubble">
+              Upload a CSV file or describe your field data. I will turn it into a clean summary with likely variables, data shape, and a recommended next step.
+            </div>
+          </div>
+        </div> -->
+
+        <form id="chat-form" class="composer-wrap">
+          <label class="upload-btn" for="file-input">Upload CSV</label>
+          <input id="file-input" type="file" accept=".csv,text/csv" hidden />
+          <br>
+          <div id="headCreate">Create Your Field Dataset</div>
+          <label for="longitude">Longitude: </label>
+          <select id="single-Dropdown" name="longitude" id="longitude">
+            <option value="None" selected>None</option>
+            <option value="RedIR">RedIR</option>
+            <option value="X">X</option>
+            <option value="Y">Y</option>
+          </select>
+          <label for="lattitude">Lattitude: </label>
+          <select id="single-Dropdown" name="lattitude" id="lattitude">
+            <option value="None" selected>None</option>
+            <option value="RedIR">RedIR</option>
+            <option value="X">X</option>
+            <option value="Y">Y</option>
+          </select>
+          <br>
+          <label for="EPSG">Select EPSG location: </label>
+          <input type="text" id="EPSG" name="EPSG" placeholder="Type EPSG value...">
+          <!-- Want to connect these two sections into one line eventaully, could do that through flexbox??-->
+        <br>
+        <!-- I eventually want these dropdowns to be connected to what the csv file uploaded contains -->
+            <label for="OutcomeVariable">Outcome Variable: </label>
+          <select id="single-Dropdown" name="OutcomeVariable" id="OutcomeVariable">
+            <option value="None" selected>None</option>
+            <option value="RedIR">RedIR</option>
+            <option value="X">X</option>
+            <option value="Y">Y</option>
+          </select>  
+          <div class="multi-select">
+            <span class="multi-select-label">Predictor variables:</span>
+            <!-- Need to specifify what this is for when i create the backend -->
+            <details>
+              <summary>Select Predictor Variables...</summary>
+              <div class="multi-select-options">
+                <label><input type="checkbox" name="variables" value="RedIR"> RedIR</label>
+                <label><input type="checkbox" name="variables" value="X"> X</label>
+                <label><input type="checkbox" name="variables" value="Y"> Y</label>
+                <label><input type="checkbox" name="variables" value="Soil_Temp"> Soil_Temp</label>
+              </div>
+            </details>
+          </div>
+
+          <div id="headCreate">Create Your Model</div>
+          <label for="Decomposition">Decomposition: </label>
+          <select name="Decomposition" id="Decomposition">
+            <option value="None" selected>None</option>
+            <option value="PCA">PCA</option>
+            <option value="MultiSplat">MultiSplat</option>
+          </select>
+        
+            <div class="multi-select">
+            <span class="multi-select-label">Clustering Algorithms:</span>
+            <!-- Need to specifify what this is for when i create the backend -->
+            <details>
+              <summary>Select Clustering Algorithm... </summary>
+              <div class="multi-select-options">
+                <label><input type="checkbox" name="variables" value="Gaussian">Gaussian</label>
+                <label><input type="checkbox" name="variables" value="FCM">FCM</label>
+                <label><input type="checkbox" name="variables" value="Kmeans">Kmeans</label>
+                <label><input type="checkbox" name="variables" value="Agglomerative">Agglomerative</label>
+              </div>
+          </div>
+          <label for="EPSG">Select Amount of K: </label>
+          <input type="int" id="K" name="K" placeholder="Type K value (1-5)...">
+          <br>
+          <label for="OutcomeVariable">Select Selection Metric: </label>
+          <select name="Selection Metric" id="Selection Metric">
+            <option value="None" selected>None</option>
+            <option value="Calinski Harabase">Calinski Harabase</option>
+            <option value="Variance Reduction">Variance Reduction</option>
+            <option value="Silhouette">Silhouette</option>
+            <option value="Y">Y</option>
+          </select>  
+
+
+          <br>
+
+          <div class="composer">
+            <!-- <div></div> -->
+            <!--
+            Might not need this textarea space, might only need the run button as we dont necessarily need to show what were storing, 
+            also will need to think about how to manipulate the data as it is coming in with the model itself
+            -->
+            <button type="submit" class="btn primary">Run</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="output-panel">
+        <h2>Output</h2>
+        <div id="output-box" class="output-box empty">
+          No output yet. Add a CSV or paste field observations to begin.
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>
