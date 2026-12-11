@@ -91,10 +91,23 @@ python -m pip install ".[r]"           # Python dependencies for R MULTISPATI
 
 The `r` extra does not install R itself or the R packages `ade4`, `spdep`, and
 `adespatial`. Those must be installed and configured separately. The base
-installation does not require an R runtime, a MULTISPATI engine, a raster
-stack, or an application/web stack.
+installation does not require an R runtime, a MULTISPATI engine, or a raster
+stack.
 
 GeoFarmAI is not claimed to be available from PyPI at this development stage.
+
+## Local Web Interface
+
+The FastAPI backend serves the browser interface at `/` and provides
+CSV/text-table inspection, analysis, and downloadable GeoPackage/CSV results.
+From the repository root, run:
+
+```bash
+uv run fastapi dev backend/main.py --app app
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The chat analysis page is
+available at `/chat.html`.
 
 ## Quick Start
 

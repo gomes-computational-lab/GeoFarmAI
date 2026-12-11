@@ -500,6 +500,58 @@ pre {
   background: white;
   color: var(--ink);
 }
+.analysis-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem;
+  padding: 1rem;
+  border-top: 1px solid var(--line);
+}
+.analysis-options[hidden] {
+  display: none;
+}
+.analysis-options label {
+  display: grid;
+  gap: .35rem;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 600;
+}
+.analysis-options select,
+.analysis-options input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  padding: .55rem;
+  background: white;
+  color: var(--ink);
+}
+.analysis-options select[multiple] {
+  min-height: 7rem;
+}
+.file-summary {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: .85rem;
+}
+.data-preview {
+  max-height: 15rem;
+  overflow: auto;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .75rem;
+}
+.download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.download-actions .btn {
+  text-decoration: none;
+}
 .output-panel {
   padding: 1rem;
 }
@@ -542,6 +594,9 @@ pre {
 }
 
 @media (max-width: 760px) {
+  .analysis-options {
+    grid-template-columns: 1fr;
+  }
   .hero, .capabilities-inner, .cta-inner, .section-head, .steps, .example-grid {
     grid-template-columns: 1fr;
   }

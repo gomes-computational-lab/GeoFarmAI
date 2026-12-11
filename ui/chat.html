@@ -20,33 +20,55 @@
       <aside class="chat-sidebar">
         <div class="sidebar-item active">New analysis</div>
         <div class="sidebar-item">Field notes</div>
-        <div class="sidebar-item">CSV upload</div>
+        <div class="sidebar-item">Data upload</div>
       </aside>
 
       <section class="chat-panel">
         <div class="messages" id="messages">
           <div class="message bot">
             <div class="bubble">
-              Upload a CSV file or describe your field data. I will turn it into a clean summary with likely variables, data shape, and a recommended next step.
+              Upload a CSV or delimited text table, inspect its columns, then assign coordinates and predictor roles before running a GeoFarmAI analysis.
             </div>
           </div>
         </div>
 
         <form id="chat-form" class="composer-wrap">
-          <label class="upload-btn" for="file-input">Upload CSV</label>
-          <input id="file-input" type="file" accept=".csv,text/csv" hidden>
+          <label class="upload-btn" for="file-input">Upload CSV or text table</label>
+          <input id="file-input" type="file" accept=".csv,.txt,text/csv,text/plain" hidden>
 
           <div class="composer">
-            <textarea id="user-input" rows="1" placeholder="Paste text, notes, or field data here..."></textarea>
-            <button type="submit" class="btn primary">Run</button>
+            <textarea id="user-input" rows="1" placeholder="Optional notes (context only; not used as model input)..."></textarea>
+            <button id="run-analysis" type="submit" class="btn primary" disabled>Run analysis</button>
           </div>
         </form>
+
+        <section id="analysis-options" class="analysis-options" hidden aria-label="Analysis settings">
+          <p id="file-summary" class="file-summary"></p>
+          <label>X coordinate
+            <select id="x-column"></select>
+          </label>
+          <label>Y coordinate
+            <select id="y-column"></select>
+          </label>
+          <label>Coordinate reference system (CRS)
+            <input id="crs" type="text" placeholder="e.g. EPSG:32615">
+          </label>
+          <label>Predictor columns (select one or more)
+            <select id="predictor-columns" multiple size="5"></select>
+          </label>
+          <label>Optional outcome column
+            <select id="outcome-column"></select>
+          </label>
+          <label>Number of zones
+            <input id="zone-count" type="number" min="2" value="2">
+          </label>
+        </section>
       </section>
 
       <aside class="output-panel">
         <h2>Output</h2>
         <div id="output-box" class="output-box empty">
-          No output yet. Add a CSV or paste field observations to begin.
+          No output yet. Upload a table to inspect its columns and run an analysis.
         </div>
       </aside>
     </main>

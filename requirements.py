@@ -11,3 +11,4 @@ python -m pip install ".[r]"           # Python
 
 #python3 -m http.server 8000 --directory ui
 #Seaching for http://localhost:8000/chat.html /  http://localhost:8000/index.html
+#uv run fastapi dev backend/main.py --app app

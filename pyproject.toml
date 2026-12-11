@@ -24,6 +24,7 @@ dependencies = [
     "scikit-fuzzy==0.4.2",
     "statsmodels==0.14.2",
     "pyyaml==6.0.1",
+    "fastapi[standard]>=0.162.5",
 ]
 
 [project.optional-dependencies]

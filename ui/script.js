@@ -19,9 +19,18 @@ const userInput = document.getElementById('user-input');
 const fileInput = document.getElementById('file-input');
 const messages = document.getElementById('messages');
 const outputBox = document.getElementById('output-box');
+const analysisOptions = document.getElementById('analysis-options');
+const fileSummary = document.getElementById('file-summary');
+const xColumn = document.getElementById('x-column');
+const yColumn = document.getElementById('y-column');
+const predictorColumns = document.getElementById('predictor-columns');
+const outcomeColumn = document.getElementById('outcome-column');
+const crsInput = document.getElementById('crs');
+const zoneCount = document.getElementById('zone-count');
+const runButton = document.getElementById('run-analysis');
+let numericColumns = [];
 
 function addMessage(text, isUser = false) {
-  if (!messages) return;
   const row = document.createElement('div');
   row.className = `message ${isUser ? 'user' : 'bot'}`;
   const bubble = document.createElement('div');
@@ -32,94 +41,192 @@ function addMessage(text, isUser = false) {
   messages.scrollTop = messages.scrollHeight;
 }
 
-function parseCsvText(csvText) {
-  const rows = csvText.trim().split(/\r?\n/).filter(Boolean);
-  if (!rows.length) return null;
-
-  const separator = rows[0].includes(';') ? ';' : ',';
-  const parsedRows = rows.map((row) => row.split(separator).map((cell) => cell.trim()));
-  const headers = parsedRows[0];
-  return {
-    headers,
-    rows: parsedRows.slice(1),
-    totalRows: parsedRows.length - 1,
-  };
+function fillSelect(select, values, placeholder) {
+  select.replaceChildren();
+  const prompt = document.createElement('option');
+  prompt.value = '';
+  prompt.textContent = placeholder;
+  if (select.multiple) prompt.disabled = true;
+  select.appendChild(prompt);
+  values.forEach((value) => {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = value;
+    select.appendChild(option);
+  });
 }
 
-function generateOutput(data, promptText) {
-  if (!outputBox) return;
+function updateRoleOptions() {
+  const oldOutcome = outcomeColumn.value;
+  const oldPredictors = new Set(
+    Array.from(predictorColumns.selectedOptions, (option) => option.value)
+  );
+  const coordinates = new Set([xColumn.value, yColumn.value]);
+  const outcomeChoices = numericColumns.filter((column) => !coordinates.has(column));
+  fillSelect(outcomeColumn, outcomeChoices, 'No outcome');
+  if (outcomeChoices.includes(oldOutcome)) outcomeColumn.value = oldOutcome;
+
+  const unavailable = new Set([...coordinates, outcomeColumn.value]);
+  fillSelect(
+    predictorColumns,
+    numericColumns.filter((column) => !unavailable.has(column)),
+    'Select predictors'
+  );
+  Array.from(predictorColumns.options).forEach((option) => {
+    if (oldPredictors.has(option.value)) option.selected = true;
+  });
+}
+
+function addOutputCard(title, content) {
+  const card = document.createElement('section');
+  card.className = 'output-card';
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  card.append(heading, content);
+  outputBox.appendChild(card);
+}
+
+function renderResults(result) {
   outputBox.classList.remove('empty');
-  outputBox.innerHTML = '';
+  outputBox.replaceChildren();
 
-  const summary = document.createElement('div');
-  summary.className = 'output-card';
-  summary.innerHTML = `
-    <h3>Summary</h3>
-    <p>${data.totalRows} rows detected from ${data.headers.length} columns.</p>
-    <ul>
-      <li>Fields: ${data.headers.slice(0, 5).join(', ')}${data.headers.length > 5 ? '...' : ''}</li>
-      <li>Prompt: ${promptText || 'User provided a file upload'}</li>
-    </ul>
-  `;
+  const summary = document.createElement('p');
+  summary.textContent =
+    `${result.summary.candidate_count} candidate solution(s). ` +
+    `Selected ${result.summary.algorithm} with ${result.summary.k} zones.`;
+  addOutputCard('Analysis summary', summary);
 
-  const preview = document.createElement('div');
-  preview.className = 'output-card';
-  const previewRows = data.rows.slice(0, 3).map((row) => `<li>${row.slice(0, Math.min(5, row.length)).join(' | ')}</li>`).join('');
-  preview.innerHTML = `
-    <h3>Preview</h3>
-    <ul>${previewRows || '<li>No rows to preview</li>'}</ul>
-  `;
+  const candidateList = document.createElement('ul');
+  result.candidates.forEach((candidate) => {
+    const item = document.createElement('li');
+    const scores = Object.entries(candidate)
+      .filter(([key, value]) => (
+        !['solution_id', 'algorithm', 'selected', 'k', 'random_state'].includes(key)
+        && typeof value === 'number'
+      ))
+      .map(([key, value]) => `${key}: ${value.toFixed(3)}`)
+      .join(', ');
+    item.textContent =
+      `${candidate.algorithm}, ${candidate.k} zones` +
+      `${candidate.selected ? ' (selected)' : ''}` +
+      `${scores ? ` — ${scores}` : ''}`;
+    candidateList.appendChild(item);
+  });
+  addOutputCard('Candidate results', candidateList);
 
-  const suggestion = document.createElement('div');
-  suggestion.className = 'output-card';
-  suggestion.innerHTML = `
-    <h3>Next step</h3>
-    <p>Recommended action: validate coordinates, confirm predictor/outcome roles, and run the clustering workflow on the cleaned dataset.</p>
-  `;
 
-  outputBox.append(summary, preview, suggestion);
+  
+
+  const downloads = document.createElement('div');
+  downloads.className = 'download-actions';
+  const labels = {
+    geopackage: 'Download GeoPackage',
+    metrics_csv: 'Download metrics CSV',
+    candidates_csv: 'Download candidates CSV',
+  };
+  Object.entries(result.downloads).forEach(([key, download]) => {
+    const link = document.createElement('a');
+    link.className = 'btn small';
+    link.href = download.url;
+    link.download = download.filename;
+    link.textContent = labels[key] || `Download ${download.filename}`;
+    downloads.appendChild(link);
+  });
+  addOutputCard('Analysis files', downloads);
 }
 
-async function handleSubmit(event) {
+async function parseResponse(response) {
+  const data = await response.json();
+  if (!response.ok) {
+    const detail = typeof data.detail === 'string'
+      ? data.detail
+      : JSON.stringify(data.detail || 'Request failed.');
+    throw new Error(detail);
+  }
+  return data;
+}
+
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files?.[0];
+  if (!file) return;
+
+  analysisOptions.hidden = true;
+  runButton.disabled = true;
+  fileSummary.textContent = `Inspecting ${file.name}...`;
+  outputBox.classList.add('empty');
+  outputBox.textContent = 'Inspecting uploaded table...';
+
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    const schema = await parseResponse(
+      await fetch('/api/inspect', { method: 'POST', body: formData })
+    );
+    fileSummary.textContent = `${file.name}: ${schema.row_count} rows`;
+    numericColumns = schema.numeric_columns;
+    fillSelect(xColumn, schema.columns, 'Select X column');
+    fillSelect(yColumn, schema.columns, 'Select Y column');
+    updateRoleOptions();
+    analysisOptions.hidden = false;
+    runButton.disabled = false;
+    outputBox.textContent = 'Choose a CRS and variable roles, then run the analysis.';
+    addMessage(`Inspected ${file.name}. Coordinate suggestions do not assign variable roles.`);
+  } catch (error) {
+    fileSummary.textContent = '';
+    outputBox.textContent = 'Upload a CSV or delimited text table to begin.';
+    addMessage(error.message || 'Could not inspect the uploaded file.');
+  }
+});
+
+xColumn.addEventListener('change', updateRoleOptions);
+yColumn.addEventListener('change', updateRoleOptions);
+outcomeColumn.addEventListener('change', updateRoleOptions);
+
+chatForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-
-  const promptText = userInput?.value.trim() || 'Uploaded CSV data';
-  const selectedFile = fileInput?.files?.[0];
-
-  if (!promptText && !selectedFile) {
-    addMessage('Please enter field notes or upload a CSV file.', true);
+  const file = fileInput.files?.[0];
+  if (!file) {
+    addMessage('Upload a CSV or delimited text table to run an analysis.');
+    return;
+  }
+  if (!xColumn.value || !yColumn.value || !crsInput.value.trim()) {
+    addMessage('Select both coordinate columns and enter the CRS.');
+    return;
+  }
+  const predictors = Array.from(predictorColumns.selectedOptions)
+    .map((option) => option.value)
+    .filter(Boolean);
+  if (!predictors.length) {
+    addMessage('Select at least one numeric predictor.');
+    return;
+  }
+  if (Number(zoneCount.value) < 2) {
+    addMessage('Choose at least two zones.');
     return;
   }
 
-  if (selectedFile) {
-    addMessage(`Uploaded file: ${selectedFile.name}`, true);
-    const text = await selectedFile.text();
-    const parsed = parseCsvText(text);
-    if (!parsed) {
-      addMessage('The selected CSV could not be parsed. Please try another file.', false);
-      return;
-    }
-    addMessage('CSV parsed successfully. Building a structured summary.', false);
-    generateOutput(parsed, promptText);
-    return;
-  }
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('x_column', xColumn.value);
+  formData.append('y_column', yColumn.value);
+  formData.append('crs', crsInput.value.trim());
+  formData.append('k', zoneCount.value);
+  predictors.forEach((predictor) => formData.append('predictors', predictor));
+  if (outcomeColumn.value) formData.append('outcome_column', outcomeColumn.value);
 
-  addMessage(promptText, true);
-  addMessage('I received the text input. This is a lightweight analysis snapshot based on the field description you provided.', false);
-
-  const mockHeaders = ['field_id', 'soil_ph', 'elevation', 'yield', 'zone'];
-  const mockRows = [
-    ['F001', '6.2', '392', '9.4', 'A'],
-    ['F002', '6.5', '401', '8.8', 'B'],
-    ['F003', '5.9', '388', '10.1', 'A']
-  ];
-
-  generateOutput({ headers: mockHeaders, rows: mockRows, totalRows: mockRows.length }, promptText);
-}
-
-chatForm?.addEventListener('submit', handleSubmit);
-fileInput?.addEventListener('change', () => {
-  if (fileInput.files && fileInput.files[0]) {
-    userInput.value = `CSV uploaded: ${fileInput.files[0].name}`;
+  runButton.disabled = true;
+  runButton.textContent = 'Analyzing...';
+  addMessage(`Running analysis for ${file.name}${userInput.value.trim() ? ` — ${userInput.value.trim()}` : ''}`, true);
+  try {
+    const result = await parseResponse(
+      await fetch('/api/analyze', { method: 'POST', body: formData })
+    );
+    renderResults(result);
+    addMessage('Analysis complete. Download the GeoPackage or CSV outputs below.');
+  } catch (error) {
+    addMessage(error.message || 'Analysis failed.');
+  } finally {
+    runButton.disabled = false;
+    runButton.textContent = 'Run analysis';
   }
 });
